@@ -1,10 +1,19 @@
 FROM chrislusf/seaweedfs:latest
 
-# Expõe as portas essenciais:
-# 8333: API compatível com Amazon S3
-# 9333: Painel Administrativo Web (Master)
-# 8888: Filer (Sistema de arquivos distribuído)
+# Instala gettext (para o envsubst) e postgresql-client (para rodar o CREATE TABLE)
+RUN apk add --no-cache gettext postgresql-client
+
+RUN mkdir -p /etc/seaweedfs/
+
+# Copia os templates e o novo script de inicialização
+COPY conf/filer.toml.template /etc/seaweedfs/filer.toml.template
+COPY conf/s3.json.template /etc/seaweedfs/s3.json.template
+COPY entrypoint.sh /entrypoint.sh
+
+# Dá permissão de execução ao script
+RUN chmod +x /entrypoint.sh
+
 EXPOSE 8333 9333 8888
 
-# Inicia o servidor em modo "standalone" ativando o S3
-ENTRYPOINT ["weed", "server", "-dir=/data", "-s3"]
+# Define o script como porta de entrada do container
+ENTRYPOINT ["/entrypoint.sh"]
